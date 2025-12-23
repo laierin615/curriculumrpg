@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>課程發展與設計 RPG</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        .slide-up {
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // -----------------------------------------------------------------------------
+        // Icons (Inline SVG to avoid dependency issues)
+        // -----------------------------------------------------------------------------
+        const Icon = ({ children, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {children}
+            </svg>
+        );
+
+        const Brain = ({ className }) => (
+            <Icon className={className}>
+                <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/>
+            </Icon>
+        );
+        const Trophy = ({ className }) => (
+            <Icon className={className}>
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+            </Icon>
+        );
+        const Zap = ({ className }) => (
+            <Icon className={className}>
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </Icon>
+        );
+        const BookOpen = ({ className }) => (
+            <Icon className={className}>
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </Icon>
+        );
+        const RefreshCw = ({ className }) => (
+            <Icon className={className}>
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+            </Icon>
+        );
+        const CheckCircle = ({ className }) => (
+            <Icon className={className}>
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+            </Icon>
+        );
+        const XCircle = ({ className }) => (
+            <Icon className={className}>
+                <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+            </Icon>
+        );
+        const AlertCircle = ({ className }) => (
+            <Icon className={className}>
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </Icon>
+        );
+        const ArrowRight = ({ className }) => (
+            <Icon className={className}>
+                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+            </Icon>
+        );
+        const Bookmark = ({ className }) => (
+            <Icon className={className}>
+                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
+            </Icon>
+        );
+
+
+        // -----------------------------------------------------------------------------
+        // 題庫資料 (Data Parsed from PDF)
+        // -----------------------------------------------------------------------------
+        const FULL_QUESTION_DATA = [
+            {
+                id: 1,
+                question: "根據《十二年國民基本教育課程綱要總綱》的實施要點，有關學校課程評鑑的敘述，下列敘述何者較適切？",
+                options: ["目的在改善教學", "用以考核教師的績效", "應由中央主管機關負責", "為某一單元結束後的學習評量"],
+                answer: "A",
+                explanation: "課程評鑑的主要目的在於回饋與改善課程及教學，而非單純考核績效。"
+            },
+            {
+                id: 2,
+                question: "有關《十二年國民基本教育課程綱要總綱》實施要點，下列敘述何者正確？",
+                options: ["為尊重教師課程教學的專業自主性，家長不宜參觀教師授課", "每位教師每學年應至少公開授課一次，藉此評鑑教師的教學成效", "對於教師自編教材，應尊重教師專業自主決定，無須送交學校審查", "學校課程計畫應陳報主管機關備查，並以書面或網站向學生與家長說明"],
+                answer: "D",
+                explanation: "總綱規定學校課程計畫須報局備查，並公開資訊以利家長學生了解。教師公開授課目的在於共備觀議課與專業成長，非評鑑成效。"
+            },
+            {
+                id: 3,
+                question: "下列敘述何者較符合課程實施的相互調適觀？",
+                options: ["課程實施前，課程設計人員與教師討論後，再進行課程規劃", "課程實施時，宜因應學校教育的實際情境，再加以彈性調整", "課程設計人員給予教師明確的說明，指導教師如何進行教學", "為確保課程實施品質，課程設計人員彼此間需相互交換意見"],
+                answer: "B",
+                explanation: "相互調適觀 (Mutual Adaptation) 強調課程在實施過程中，設計者與使用者（教師）會根據實際情境進行調整與修正。"
+            },
+            {
+                id: 4,
+                question: "劉老師想使用 Tyler 的目標模式進行課程的設計，請問下列何者為 Tyler 目標模式的正確順序？(甲)確立教育目標 (乙)學習經驗的統整 (丙)學習經驗的評鑑 (丁)學習經驗的選擇",
+                options: ["甲丁乙丙", "甲丁丙乙", "丁甲乙丙", "丁甲丙乙"],
+                answer: "A",
+                explanation: "泰勒法則 (Tyler Rationale) 四步驟：目標 (Objective) → 選擇 (Selection) → 組織 (Organization/統整) → 評鑑 (Evaluation)。"
+            },
+            {
+                id: 5,
+                question: "下列哪一種課程評鑑模式乃基於人本主義，強調藝術理念在課程上的運用，對教育生活進行豐富或質性的描述？",
+                options: ["鑑賞模式", "差距模式", "CIPP 模式", "關連性模式"],
+                answer: "A",
+                explanation: "艾斯納 (Eisner) 的教育鑑賞與批評模式 (Educational Connoisseurship and Criticism) 強調藝術取向與質性描述。"
+            },
+            {
+                id: 6,
+                question: "運用 CIPP 模式實施課程評鑑，其中有關學校課程目標的適切性，屬於下列何種層面的評鑑？",
+                options: ["背景評鑑", "輸入評鑑", "過程評鑑", "成果評鑑"],
+                answer: "A",
+                explanation: "背景評鑑 (Context Evaluation) 旨在評估環境需求與問題，以確立目標的適切性。"
+            },
+            {
+                id: 7,
+                question: "課程評鑑模式相當多種，其中「CIPP」的課程評鑑模式較常被運用，其中兩個英文字母的「P」分別指以下哪兩者？",
+                options: ["過程與成果", "投入與過程", "準備與成果", "準備與前瞻"],
+                answer: "A",
+                explanation: "CIPP = Context (背景), Input (輸入), Process (過程), Product (成果/產出)。"
+            },
+            {
+                id: 8,
+                question: "課程評鑑如採用 D.Stufflebeam 的 CIPP 模式，其中的 C 是何指？",
+                options: ["文化(culture)", "課程(curriculum)", "概念(concept)", "背景(context)"],
+                answer: "D",
+                explanation: "C 代表 Context (背景評鑑)。"
+            },
+            {
+                id: 9,
+                question: "芳芳國小採用「背景-輸入-過程-產出」模式，進行校訂課程評鑑。下列哪位老師的看法，比較符合此一評鑑模式的內涵？",
+                options: ["甲師認為背景評鑑要先進行學生學習成效的評鑑", "乙師認為輸入評鑑要對必要的課程資訊進行描述", "丙師認為過程評鑑要評估學校執行課程評鑑任務的能力", "丁師認為產出評鑑要確定課程結果是否符合原先的期待"],
+                answer: "D",
+                explanation: "產出評鑑 (Product Evaluation) 的目的在於測量並解釋學習成就，比較結果與預期目標。"
+            },
+            {
+                id: 10,
+                question: "趙老師打算在閱讀與寫作課讓學生製作學習檔案，以提升其語文能力與興趣。有關學習檔案的規劃與實施，下列做法何者較不適切？",
+                options: ["檔案的內容由教師決定，以利檔案的實施與評分", "事先對學生與家長等相關人士，溝通檔案的目的與目標", "安排學生定期自我評量與省思，檢視成果並訂定下一步計畫", "安排同儕評量活動，讓學生展示個人檔案，彼此觀摩與回饋"],
+                answer: "A",
+                explanation: "學習檔案 (Portfolio) 應強調學生的參與、選擇與反思，而非完全由教師決定內容。"
+            },
+            {
+                id: 11,
+                question: "有關學習評量，下列敘述何者正確？",
+                options: ["適性評量就是真實評量，強調評量情境的擬真", "師資生在半年教育實習中進行教學演示，屬於實作評量", "動態評量是以皮亞傑的認知發展理論作為基礎，重視實際操作", "教師資格考試力求公正減少誤差，以測得真實能力，屬於真實評量"],
+                answer: "B",
+                explanation: "實作評量 (Performance Assessment) 強調實際執行任務；動態評量基於 Vygotsky 的 ZPD；紙筆測驗通常不被歸類為真實評量。"
+            },
+            {
+                id: 12,
+                question: "郭老師以探討網路不實訊息的主題進行教學設計...最後以展演的方式呈現學習成果。此種做法屬於下列何種評量方式？",
+                options: ["實作評量", "動態評量", "適性評量", "紙筆測驗"],
+                answer: "A",
+                explanation: "製作專刊與展演屬於實際表現的任務，為實作評量。"
+            },
+            {
+                id: 13,
+                question: "張老師針對數學課...進行差異化教學...在每一堂課快結束時，張老師根據課堂內容設計兩個問題，以確認全班是否學會。上述教學中並未使用到哪一種評量？",
+                options: ["總結性評量", "形成性評量", "診斷性評量", "安置性評量"],
+                answer: "A",
+                explanation: "前測分組(安置)、針對錯誤解說(診斷)、課堂結束確認(形成)。文中未提及單元結束後的總結性評量。"
+            },
+            {
+                id: 14,
+                question: "倡導草根模式的課程設計，主張課程應由課程方案的使用者（教師）來設計的學者是？",
+                options: ["羅頓(Lawton, D.)", "艾斯納(Eisner, E.)", "泰勒(Tyler, R.)", "塔巴(Taba, H.)"],
+                answer: "D",
+                explanation: "塔巴 (Hilda Taba) 提倡「草根模式」(Grass-roots approach)，主張課程應由教師由下而上設計。"
+            },
+            {
+                id: 15,
+                question: "下列何者非塔巴(Taba)的教學模式強調的基礎策略？",
+                options: ["概念的發展", "資料的解釋", "衝突的解決", "內容的分析"],
+                answer: "C",
+                explanation: "塔巴的三個主要認知策略為：概念形成 (Concept Formation)、資料詮釋 (Interpretation of Data)、原則應用 (Application of Principles)。衝突解決非其核心。"
+            },
+            {
+                id: 16,
+                question: "H. Taba 倡導草根模式，主張教師用哪一種方法來課程的發展？",
+                options: ["歸納法", "演譯法", "活動分析法", "工作分析法"],
+                answer: "A",
+                explanation: "塔巴模式是「歸納」途徑 (Inductive)，相對於泰勒的演繹途徑。"
+            },
+            {
+                id: 17,
+                question: "下列何者並非課程學者巴比特(Bobbitt)所主張經由活動分析可發現的人類生活主要領域？",
+                options: ["語言與社會交互溝通的活動", "休閒娛樂活動", "宗教活動", "批判思考活動"],
+                answer: "D",
+                explanation: "巴比特 (Bobbitt) 的活動分析關注具體生活領域（如語言、健康、公民、休閒等），批判思考屬於認知歷程而非當時界定的生活領域。"
+            },
+            {
+                id: 18,
+                question: "下列那一個學者的課程主張，會偏向去關注為孩童規劃未來的生活",
+                options: ["巴比特(J.F.Bobbitt)", "泰勒(R. W.Tyler)", "史騰豪斯(L.Stenhouse)", "勞頓(D.Lawton)"],
+                answer: "A",
+                explanation: "巴比特 (Bobbitt) 的「社會效率說」主張教育即為未來成人生活做準備 (Education as preparation for adult life)。"
+            },
+            {
+                id: 19,
+                question: "課程學者查特斯(W. W. Charters)所創的課程設計方法稱為？",
+                options: ["學習者中心", "教材中心", "社會中心", "工作分析法"],
+                answer: "D",
+                explanation: "查特斯 (Charters) 與巴比特同為活動分析與工作分析法 (Job Analysis) 的代表人物。"
+            },
+            {
+                id: 20,
+                question: "依照泰勒(R. Tyler)針對課程發展所提出的目標模式，課程發展過程的首要步驟為何？",
+                options: ["分析學生所處的社會文化背景", "訂定課程預計達成的學習結果", "選擇課程中所需要使用的材料", "組織學生學習內容的先後順序"],
+                answer: "B",
+                explanation: "目標模式的第一步：確立教育目標 (What educational purposes should the school seek to attain?)。"
+            },
+            {
+                id: 21,
+                question: "泰勒(R. Tyler)的目標模式係透過不同來源形成課程目標，再以下列何者進行篩選？",
+                options: ["國家和地區需求", "科學和認知心理學", "學生需要和社會學", "哲學和學習心理學"],
+                answer: "D",
+                explanation: "泰勒提出兩個濾網 (Screens)：教育哲學 (Educational Philosophy) 與學習心理學 (Psychology of Learning)。"
+            },
+            {
+                id: 22,
+                question: "臺灣的課程發展，長久以來受到泰勒的目標模式的影響，目標模式在運用上受到質疑之處為：",
+                options: ["目標的合宜性", "目標來源太廣", "未能兼顧個人及社會需求", "課程發展程序太簡單"],
+                answer: "A",
+                explanation: "目標模式常被批評過於技術理性，忽視目標本身的價值判斷與合宜性，且容易將教育窄化。"
+            },
+            {
+                id: 23,
+                question: "美國課程之父泰勒(R. Tyler)所提出的課程原理又被稱為「目標模式」，下列何者並非此一模式所側重的問題？",
+                options: ["目標的確定", "經驗的選擇", "教師的專業", "結果的評鑑"],
+                answer: "C",
+                explanation: "泰勒四個問題：目標、選擇經驗、組織經驗、評鑑。未直接包含「教師專業」。"
+            },
+            {
+                id: 24,
+                question: "Tyler 提出課程設計的目標模式內涵為？",
+                options: ["目標、知識、經驗、評鑑", "目標、選擇、組織、評鑑", "目標、評量、組織、評鑑", "目標、情境、組織、選擇"],
+                answer: "B",
+                explanation: "標準口訣：目標、選擇、組織、評鑑。"
+            },
+            {
+                id: 25,
+                question: "由泰勒(R.Tyler)所寫就，被認為是目標模式課程設計的代表性著作，其書名是下列何者？",
+                options: ["課程論", "如何編製課程", "課程與教學的基本原理", "課程與教學的理論與實踐"],
+                answer: "C",
+                explanation: "經典著作：《課程與教學的基本原理》 (Basic Principles of Curriculum and Instruction, 1949)。"
+            },
+            {
+                id: 26,
+                question: "美國課程學者 R.W.Tyler 主張目標模式的課程設計模式，下列哪一項並非其所主張的目標來源？",
+                options: ["教師的價值觀", "學習者本身的特性", "社會生活所需", "專家學者建議"],
+                answer: "A",
+                explanation: "泰勒的三個目標來源：學習者 (Learners)、當代生活 (Contemporary life/Society)、學科專家 (Subject specialists)。不包含教師價值觀。"
+            },
+            {
+                id: 27,
+                question: "下列觀點何者較符合泰勒(R.W.Tyler)「目標模式」的課程設計主張：",
+                options: ["其目標來源融合學生取向、社會取向與學科取向的主張", "課程設計始於學習經驗的選擇，再從經驗中歸結出目標", "教育目標具有主觀意圖，不宜採取價值中立的技術立場", "課程目標宜以教育哲學與社會心理學作為篩選的過濾網"],
+                answer: "A",
+                explanation: "同上題，來源包含學生、社會、學科。"
+            },
+            {
+                id: 28,
+                question: "下列敘述何者較不屬於泰勒(R. Tyler)的目標模式觀點？",
+                options: ["教育需求可來自學生的需要", "主張在課程發展歷程中逐漸形成目標", "學習經驗係指學生與外在環境的交互作用", "目標的選擇需經教育哲學與學習心理學過濾"],
+                answer: "B",
+                explanation: "泰勒模式強調「預先」設定明確目標 (Pre-specified objectives)，而非在歷程中逐漸形成（那是歷程模式的觀點）。"
+            },
+            {
+                id: 29,
+                question: "范老師運用泰勒(W. Tyler)目標模式，發展媽祖信仰相關課程...他可從哪些面向進行資料的蒐集與分析？(甲)媽祖信仰對社區居民的影響 (乙)社會領域綱要中與媽祖文化相關的學習重點 (丙)校內信仰媽祖的師資人數 (丁)學生對媽祖繞境感興趣的部分",
+                options: ["甲乙丙", "甲乙丁", "甲丙丁", "乙丙丁"],
+                answer: "B",
+                explanation: "對應泰勒三來源：甲(社會)、乙(學科專家/規範)、丁(學生)。"
+            },
+            {
+                id: 30,
+                question: "下列敘述何者符合泰勒(R. Tyler)的目標模式觀點？",
+                options: ["課程不須一開始就設定明確的學習目標，而是在課程發展歷程中逐漸形成目標", "課程設計首要是以行為主義觀點來確立明確的行為目標", "課程設計應以人本主義觀點為基礎", "課程編制不宜過於系統性，應在課程進行中不斷調整與發展"],
+                answer: "B",
+                explanation: "泰勒模式深受行為主義影響，強調具體、可測量的行為目標。"
+            },
+            {
+                id: 31,
+                question: "王老師依據泰勒(R. Tyler)目標模式進行數學領域課程設計...其正確順序排列應為何者？",
+                options: ["甲丙丁乙", "丙甲丁乙", "丙丁甲乙", "丁丙甲乙"],
+                answer: "B",
+                explanation: "丙(訂目標) → 甲(選經驗) → 丁(組經驗) → 乙(評量)。"
+            },
+            {
+                id: 32,
+                question: "請將惠勒(Wheeler)所提的課程設計模式加以排序：1目的與目標；2選擇內容；3選擇學習經驗；4組織與統整學習經驗和內容；5評鑑",
+                options: ["12345", "21345", "23415", "13245"],
+                answer: "D",
+                explanation: "惠勒的循環模式：目標 → 選擇學習經驗 → 選擇內容 → 組織與統整 → 評鑑。 (注意：有些版本順序略有不同，但通常經驗與內容相依，本題答案依題庫為 1-3-2-4-5)。"
+            },
+            {
+                id: 33,
+                question: "在惠勒課程設計中的那一個步驟是可作為設計人員決定該課程的效能，並作為下一循環的設計，進行修正？",
+                options: ["目標目的", "選擇學習經驗", "選擇學習內容", "評鑑"],
+                answer: "D",
+                explanation: "評鑑 (Evaluation) 是循環模式中回饋修正的關鍵步驟。"
+            },
+            {
+                id: 34,
+                question: "對實作評量的敘述何者最正確？",
+                options: ["泛指非紙筆式的評量", "評量的過程要求學生動手操作實物", "指觀察和判斷執行活動或產生作品的能力表現之評量", "根據AERA 的標準，真實性並非實作評量的定義要素"],
+                answer: "C",
+                explanation: "實作評量定義：根據學生執行任務的表現或產出的作品來進行評量。"
+            },
+            {
+                id: 35,
+                question: "下列敘述何者較屬於「歷程模式」課程發展的觀點？",
+                options: ["課程發展的成效根據目標來決定", "課程目標要預先詳述學生的行為改變", "學習結果會因為學生的學習過程而有所變化", "文化分析為該模式的課程發展與設計關鍵要素"],
+                answer: "C",
+                explanation: "歷程模式 (Process Model) 關注學習過程中的探索與生成，而非預定的行為結果。"
+            },
+            {
+                id: 36,
+                question: "高老師參考學理，再依據教室的實際情境去探究、實驗，以解決現場教學問題。此種觀點較符合哪一種課程的概念？",
+                options: ["課程即目標", "課程即計畫", "課程即經驗", "課程即研究假設"],
+                answer: "D",
+                explanation: "史騰豪斯 (Stenhouse) 提出「課程即研究假設」(Curriculum as a hypothesis)，教師是研究者，在教室中驗證課程。"
+            },
+            {
+                id: 37,
+                question: "有關課程設計「過程模式」的敘述，下列何者最適切？",
+                options: ["強調事先訂定的詳細目標", "重以量化工具進行成效評鑑", "重視內容與活動自身的價值和自主性", "強調課程評鑑受到目標的引導與控制"],
+                answer: "C",
+                explanation: "過程模式強調知識本身的內在價值 (Intrinsic value) 與程序原則。"
+            },
+            {
+                id: 38,
+                question: "下列有關課程設計模式與代表人物的配對，何者是錯誤的？",
+                options: ["目標模式：泰勒(R. W. Tylor)", "歷程模式：巴比特(J.F. Bobbit)", "情境模式：史克北(M. Skilbeck)", "情境模式：勞頓(D. Lawton)"],
+                answer: "B",
+                explanation: "正確配對應為：目標模式-巴比特(Bobbitt)/泰勒(Tyler)；歷程模式-史騰豪斯(Stenhouse)。巴比特是活動分析法（目標模式先驅），非歷程模式。"
+            },
+            {
+                id: 39,
+                question: "李老師引導學生閱讀《小王子》一書時，期待他們閱讀後可以描述三件自己印象最深刻的事情及個人的感受，並說明原因。此屬於下列何種目標？",
+                options: ["行為目標", "表意目標", "認知目標", "技能目標"],
+                answer: "B",
+                explanation: "艾斯納 (Eisner) 提出的「表意目標」(Expressive objectives)，指在活動後學生產生的獨特、個別化的結果。"
+            },
+            {
+                id: 40,
+                question: "太陽國小欲發展學校本位課程。就情境模式的觀點，宜先採取下列哪一個步驟？",
+                options: ["擬訂課程目標", "設計有效課程方案", "評估方案成效", "分析學校內外環境"],
+                answer: "D",
+                explanation: "情境模式 (Situational Model/Skilbeck) 第一步是情境分析 (Situational Analysis)。"
+            },
+            {
+                id: 41,
+                question: "在傳統藝術文化的單元中...老師可能有不同的課程實施方式，下列哪一種方式較符合「相互調適觀」？",
+                options: ["透過課本上古厝窗花的圖片，引導學生了解窗花的造型", "帶學生參觀學校附近的廟宇，討論傳統建築藝術的特色", "不用教科書的單元，自創一個新單元取代原有教學目標", "以教科書的資料為主，並從網路上補充更多窗花的照片"],
+                answer: "B",
+                explanation: "相互調適觀強調依據在地情境調整課程。學校附近沒古厝但有廟宇，教師調整內容以符合情境。"
+            },
+            {
+                id: 42,
+                question: "高老師參考學理，再依據教室的實際情境去探究、實驗，以解決現場教學問題。此種觀點較符合哪一種課程的概念？",
+                options: ["課程即目標", "課程即計畫", "課程即經驗", "課程即研究假設"],
+                answer: "D",
+                explanation: "同第36題，課程即研究假設。"
+            },
+            {
+                id: 43,
+                question: "歡樂國小大力推動六年級學生背誦唐詩的活動，六年級學生人手一本內含 40 首唐詩的韻文本。此現象反映下列何種課程理念？",
+                options: ["實用主義", "進步主義", "重建主義", "精粹主義"],
+                answer: "D",
+                explanation: "精粹主義 (Essentialism) 強調傳遞文化遺產與核心知識（如經典文學、唐詩）。"
+            },
+            {
+                id: 44,
+                question: "上數學課時，教師通常先對全班說明例題的解題步驟，再要求同學針對類題進行相同解法的練習。長久下來，這種教學方式導致學生順從與適應的習性，此現象屬於下列哪一種課程？",
+                options: ["潛在課程", "懸缺課程", "理根課程", "知覺課程"],
+                answer: "A",
+                explanation: "潛在課程 (Hidden Curriculum) 指非正式預期、但在學校環境中學到的價值、規範或態度（如順從）。"
+            },
+            {
+                id: 45,
+                question: "江老師在規劃教學時，先確定學生要達到的預期終點目標，再決定用什麼證據瞭解學生的學習成效，最後計劃學生的學習經驗並擬定教學活動。江老師的教學規劃程序屬於哪一種教學設計模式？",
+                options: ["動機模式(ARCS)", "線性模式(ASSURE)", "問題導向模式(PBL)", "逆向設計模式(UbD)"],
+                answer: "D",
+                explanation: "逆向設計 (UbD, Understanding by Design)：確認結果 → 決定證據 → 規劃學習。"
+            },
+            {
+                id: 46,
+                question: "以下針對《十二年國民基本教育課程綱要總綱》中有關課程評鑑做法的說明，何者較不適當？",
+                options: ["學校可結合校外專業資源，提升學校課程評鑑工作的品質與效能", "主管機關可建置學生學習成就資料庫、以了解部定課程實施成效", "學校可鼓勵教師社群專業對話，以引導課程與教學的變革與創新", "主管機關可針對學校課程評鑑的結果，納入考核以評比學校績效"],
+                answer: "D",
+                explanation: "課程評鑑應以支持與輔導為主，不應直接用於評比學校績效或排名。"
+            },
+            {
+                id: 47,
+                question: "下列有關《十二年國民基本教育課程綱要 - 議題融入說明手冊》對議題融入的敘述，何者不適切？",
+                options: ["議題可融入單一領域課程內容或發展跨領域之校訂課程", "在各領域課程中的每一個單元，都至少要融入一種議題", "重視縱向連貫與橫向統整，議題內涵可安排於各階段各領域", "除目前現有議題，亦鼓勵教師將新議題適時納入課程設計與實施"],
+                answer: "B",
+                explanation: "議題融入應適時適性，並非強制「每一個單元」都必須融入。"
+            },
+            {
+                id: 48,
+                question: "學校課程發展委員會議中出現以下幾種意見，哪一項較不適切？",
+                options: ["學校可結合校外專業資源，提升學校課程評鑑工作的品質與效能", "主管機關可建置學生學習成就資料庫、以了解部定課程實施成效", "學校可鼓勵教師社群專業對話，以引導課程與教學的變革與創新", "主管機關可針對學校課程評鑑的結果，納入考核以評比學校績效"],
+                answer: "D",
+                explanation: "課程評鑑應以支持與輔導為主，不應直接用於評比學校績效或排名。"
+            },
+            {
+                id: 49,
+                question: "金城國小在發展學校本位課程時...先從各種立場中找出需要做決定的關鍵點，依此形成各種可能的變通方案，並透過對話與協商的方式進行決策。此課程發展模式比較接近下列何者？",
+                options: ["慎思模式", "情境模式", "歷程模式", "目標模式"],
+                answer: "A",
+                explanation: "慎思模式 (Deliberative Model/Schwab) 強調實作中的複雜性，透過對話、協商與選擇變通方案來解決問題。"
+            },
+            {
+                id: 50,
+                question: "下列何者並非螺旋式課程考量的重點？",
+                options: ["學科結構的邏輯順序", "學生的認知結構與發展", "學生當下的需要與興趣", "針對重要概念持續加廣加深"],
+                answer: "C",
+                explanation: "螺旋式課程 (Bruner) 強調學科結構與認知發展的配合，而非學生「當下」的興趣（那是經驗課程的特點）。"
+            },
+            {
+                id: 51,
+                question: "下列何者屬於質化建構取向課程設計模式？",
+                options: ["施瓦布(J. J. Schwab)的慎思模式", "漢金斯(F. P. Hunkins)的決定模式", "巴比特(J. F. Bobbitt)的活動分析法", "塔巴(H. Taba)的草根模式"],
+                answer: "A",
+                explanation: "根據題庫標準答案，施瓦布(Schwab)的慎思模式被歸類為質化/實踐取向，強調審議與對話，有別於泰勒的科技理性。"
+            },
+            {
+                id: 52,
+                question: "Hunkins 強調課程內容與經驗的選擇應考慮哪些因素？",
+                options: ["教師的專業興趣與教材便利性", "學生的學習需求與發展階段", "學校行政的資源限制", "教科書出版社的建議"],
+                answer: "B",
+                explanation: "以學生為中心，考量需求與發展。"
+            },
+            {
+                id: 53,
+                question: "（同第49題）金城國小在發展學校本位課程時...此課程發展模式比較接近下列何者？",
+                options: ["慎思模式", "情境模式", "歷程模式", "目標模式"],
+                answer: "A",
+                explanation: "重複題目，慎思模式。"
+            },
+            {
+                id: 54,
+                question: "有關施瓦布(J.J. Schwab)的慎思課程觀點，何者正確？",
+                options: ["透過慎思，個人參與課程決定", "慎思模式的過程，乃是一種技術性的直線行動", "慎思是一種系統思考、回饋與調整的科學化過程", "慎思模式具有立場堅定、不公開的特性"],
+                answer: "A",
+                explanation: "慎思是集體參與、實踐推理的過程，非技術性直線或科學化。"
+            },
+            {
+                id: 55,
+                question: "（同第51題）下列何者屬於質化建構取向課程設計模式？",
+                options: ["施瓦布(J. J. Schwab)的慎思模式", "杭欽斯(F. P. Hunkins)的決定模式", "巴比特(J. F. Bobbitt)的活動分析法", "塔巴(H. Taba)的草根模式"],
+                answer: "A",
+                explanation: "注意：此題在題庫中重複出現。第51題與第55題依題庫標準答案均為A (慎思模式)。"
+            },
+            {
+                id: 56,
+                question: "某老師在課堂中，播放對於賽德克巴萊正反不一評價的影片讓學生賞析，並請學生站在不同觀點立場來重新理解...請問屬於下列哪種班克斯 (Banks) 對於多元文化教育課程設計模式？",
+                options: ["貢獻模式", "附加模式", "轉化模式", "社會行動模式"],
+                answer: "C",
+                explanation: "轉化模式 (Transformation Approach)：改變課程結構，從不同族群觀點探討議題。"
+            },
+            {
+                id: 57,
+                question: "學校利用週末舉辦「東南亞體驗活動」，邀請學生來到學校品嚐東南亞的美食，學習東南亞的語言和文化此活動較接近 J. Banks 的哪種多元文化課程模式？",
+                options: ["附加模式", "貢獻模式", "轉型模式", "社會行動模式"],
+                answer: "A",
+                explanation: "附加模式 (Additive Approach)：不改變既有課程結構，插入新的單元、課程或活動。"
+            },
+            {
+                id: 58,
+                question: "（同第28題）下列敘述何者較不屬於泰勒(R. Tyler)的目標模式觀點？",
+                options: ["教育需求可來自學生的需要", "主張在課程發展歷程中逐漸形成目標", "學習經驗係指學生與外在環境的交互作用", "目標的選擇需經教育哲學與學習心理學過濾"],
+                answer: "B",
+                explanation: "重複題目，目標需預先設定。"
+            },
+            {
+                id: 59,
+                question: "安樂國小透過教育部國際教育計畫，從106學年起持續與日本姐妹校辦理交流互訪活動。該校想要將此交流活動納入校訂課程，根據《十二年國民基本教育課程綱要總綱》的精神，此交流活動較不適合規劃為哪一類校訂課程？",
+                options: ["社團活動", "其他類：服務學習", "其他類：自主學習", "統整性主題/專題/議題探究"],
+                answer: "C",
+                explanation: "自主學習通常是學生個人規劃，全校性或班級性的交流互訪較適合歸類為社團、服務學習或專題探究。"
+            },
+            {
+                id: 60,
+                question: "陽明國小是一所偏鄉小校，為進行跨領域課程設計...有關跨領域課程作法的主張，下列何者較適切？(甲)跨領域課程設計可安排在校訂課程中實施 (乙)「社團活動」不宜開設跨領域相關學習活動 (丙)可尋求與鄰近學校合作進行跨領域課程設計 (丁)不同學科教師共同授課，才是跨領域課程設計",
+                options: ["甲丙", "甲丁", "乙丙", "乙丁"],
+                answer: "A",
+                explanation: "跨領域不一定要協同教學(丁太絕對)，社團也可以跨領域(乙錯)。甲、丙正確。"
+            },
+            {
+                id: 61,
+                question: "快樂國小想要擬訂學校課程計畫，下列哪一個作法較符合《十二年國民基本教育課程綱要總綱》的精神？",
+                options: ["開設閩南語文與客家語文作為全校學生必修課程", "以社會領域課程總節數的四分之一實施跨領域課程", "組成課程發展委員會研擬課程計畫，並適時進行修訂", "以「海洋」主題做為學校本位課程，只需在彈性學習課程中實施"],
+                answer: "C",
+                explanation: "A錯(選修/依需求)；B錯(領域內跨科或跨領域均可，但無強制1/4)；D錯(可融入部定)。C是課發會職責。"
+            },
+            {
+                id: 62,
+                question: "（同第35題）下列敘述何者較屬於「歷程模式」課程發展的觀點？",
+                options: ["課程發展的成效根據目標來決定", "課程目標要預先詳述學生的行為改變", "學習結果會因為學生的學習過程而有所變化", "文化分析為該模式的課程發展與設計關鍵要素"],
+                answer: "C",
+                explanation: "重複題目，歷程模式。"
+            },
+            {
+                id: 63,
+                question: "有關當代課程典範的轉移是循著下列哪一項軌跡？",
+                options: ["技術典範→實用典範→批判典範", "技術典範→批判典範→實用典範", "實用典範→技術典範→批判典範", "批判典範→技術典範→實用典範"],
+                answer: "A",
+                explanation: "課程典範轉移：Technical (Tyler) → Practical (Schwab) → Critical (Apple/Giroux)。"
+            },
+            {
+                id: 64,
+                question: "提出「典範轉移」(Paradigm Shift)的學者是？",
+                options: ["康德(I. Kant)", "艾波(M. Apple)", "孔恩(T. Kuhn)", "泰勒(R. W. Tyler)"],
+                answer: "C",
+                explanation: "孔恩 (Thomas Kuhn) 在《科學革命的結構》中提出。"
+            },
+            {
+                id: 65,
+                question: "下列有關「批判導向教學典範」的敘述，何者最為適切？",
+                options: ["首要任務在建立學習者主動批判思考和創造機會", "教學實例包括英國夏山學校及國內的森林小學、毛毛蟲學苑", "主張教育的內涵不應只限知識層面，應擴及全人的身心成長及自我實現", "教學不宜看成或涉及社會性和政治性的行動"],
+                answer: "A",
+                explanation: "批判教育學強調賦權 (Empowerment) 與批判思考。"
+            },
+            {
+                id: 66,
+                question: "在課程發展史上，除了學者專家的課程外，也重視教師與學生的課程，這是屬於何種課程典範？",
+                options: ["技術典範", "實用典範", "多元典範(後現代典範)", "網路典範"],
+                answer: "C",
+                explanation: "後現代/多元典範強調去中心化，重視邊緣聲音（師生經驗）。"
+            },
+            {
+                id: 67,
+                question: "後現代主義以蔚為現代主義後的終結典範，對於後現代的論述，何者是批判教育學者亦為認同的理念？",
+                options: ["鉅型敘事", "表彰主體", "系統理論", "基礎主義"],
+                answer: "B",
+                explanation: "後現代反對鉅型敘事 (Meta-narrative) 和基礎主義，強調主體性與差異。"
+            },
+            {
+                id: 68,
+                question: "根據「十二年國民基本教育課程綱要總綱」，其中「道德實踐與公民意識」的核心素養項目，屬於下列哪一面向？",
+                options: ["溝通互動", "自主行動", "終身學習", "社會參與"],
+                answer: "D",
+                explanation: "三大面向：自主行動、溝通互動、社會參與。「道德公民」屬於社會參與。"
+            },
+            {
+                id: 69,
+                question: "在一門資優獨立研究課程中，某位學生拍攝了一部紀錄短片，呈現社區中舊宿舍的改造過程...透露出他們對維護文化傳承的期待與責任。此作品理念較符合 108 課綱「核心素養」中哪些項目？",
+                options: ["甲丙", "甲丁", "乙丙", "乙丁"],
+                answer: "D",
+                explanation: "維護文化傳承責任（道德實踐與公民意識-乙），拍攝紀錄片創作（規劃執行與創新應變-丁）。"
+            },
+            {
+                id: 70,
+                question: "林老師設計「剩食傳說」的統整性探究課程...林老師最想培養下列哪一項核心素養？",
+                options: ["人際關係與團隊合作", "藝術涵養與美感素養", "道德實踐與公民意識", "科技資訊與媒體素養"],
+                answer: "C",
+                explanation: "關注食物浪費與公平正義問題，屬於道德實踐與公民意識。"
+            },
+            {
+                id: 71,
+                question: "張老師在學校的課程發展委員會中主張，學校本位課程的內容應該做原則性的規範就好，不需要做太詳細的設計，以便教師實施時能因應各班情形進行修改。此種主張較符合下列哪一種課程實施觀？",
+                options: ["調適觀", "忠實觀", "締造觀", "重建觀"],
+                answer: "A",
+                explanation: "調適觀 (Mutual Adaptation) 允許教師在實施中進行調整。"
+            },
+            {
+                id: 72,
+                question: "有關課程實施「締造觀」 (ENACTMENT) 的敘述，下列何者最適切？",
+                options: ["採用目標模式的課程設計", "教師是執行課程改革的代理者", "重視師生在課堂中的自主性與真實經驗", "教師必須接受訓練以忠實地進行課程實施"],
+                answer: "C",
+                explanation: "締造觀 (Enactment) 認為課程是師生在教室中共同創造的經驗。"
+            },
+            {
+                id: 73,
+                question: "臺北捷運...邱老師：「我會繼續出席每次討論會...不過，我還是等趕完進度再說吧。我的進度總是趕不完，有些家長有意見。」請問：邱老師的作法，較屬於哪一種課程實施類型？",
+                options: ["締造觀", "調適觀", "忠實觀", "務實觀"],
+                answer: "C",
+                explanation: "邱老師堅持「趕進度」，反映他傾向忠實執行既定的教科書課程，較缺乏調適或締造的彈性。"
+            },
+            {
+                id: 74,
+                question: "學校的學習評量應該優先重視下列哪一個評量概念？",
+                options: ["內容效度", "預測效度", "同時效度", "內在效度"],
+                answer: "A",
+                explanation: "學習評量首重「內容效度」(Content Validity)，即評量是否涵蓋了教學內容與目標。"
+            },
+            {
+                id: 75,
+                question: "依據創造思考教學的原則，楊老師在寫作教學時較不會進行下列哪一項教學活動？",
+                options: ["仿寫優秀的童話作品", "進行故事接龍的遊戲", "改編有名的童話故事", "讓學生自行創作故事結局"],
+                answer: "A",
+                explanation: "創造思考強調原創與變通，「仿寫」較偏向模仿，創造性較低。"
+            },
+            {
+                id: 76,
+                question: "南向國小每年都會舉辦國際週，邀請校內新住民家長分組策劃多元文化活動...此活動屬於下列哪一種課程？",
+                options: ["外顯課程", "內隱課程", "潛在課程", "懸缺課程"],
+                answer: "A",
+                explanation: "這是有計畫、公開舉辦的活動，屬於正式/外顯課程。"
+            },
+            {
+                id: 77,
+                question: "下列哪一個教學方式最能達到情意領域的目標？",
+                options: ["請學生仿作藝術家不同時期的作品，進行分析比較", "播放藝術家的紀錄片，請學生分享其對藝術家的了解", "引導學生藉由藝術家不同時期作品敘說自己的生命故事", "邀請藝術家到校分享創作理念並與學生共同創作校園藝術品"],
+                answer: "C",
+                explanation: "情意目標涉及價值與感受。選項C連結到學生自己的生命故事，最能引發深層的情意共鳴。"
+            },
+            {
+                id: 78,
+                question: "下列有關《十二年國民基本教育課程綱要總綱》中，彈性學習課程規劃的敘述，何者正確？甲、彈性學習課程可以規劃社團活動 乙、彈性學習課程即全校性的學習活動 丙、彈性學習課程可以規劃為補救教學 丁、彈性學習課程的部分時數可以安排部定領域課程",
+                options: ["甲乙", "甲丙", "乙丙", "乙丁"],
+                answer: "B",
+                explanation: "彈性課程包含四類：統整探究、社團活動(甲)、技藝/特殊需求(含補救教學 丙)、其他。乙太狹隘，丁不可挪用。"
+            },
+            {
+                id: 79,
+                question: "法國發生黃背心示威運動...分析其中的經濟與社會問題，然後再與近年國內貧富差距嚴重的問題進行比較。這樣的活動設計與培養...哪一個核心素養較無關聯？",
+                options: ["身心素質與自我精進", "科技資訊與媒體素養", "道德實踐與公民意識", "多元文化與國際理解"],
+                answer: "A",
+                explanation: "此活動涉及國際理解(D)、公民意識(C)、搜尋資料(B)。與個人身心素質(A)較無直接關聯。"
+            },
+            {
+                id: 80,
+                question: "（同第39題）李老師引導學生閱讀《小王子》...此屬於下列何種目標？",
+                options: ["行為目標", "表意目標", "認知目標", "技能目標"],
+                answer: "B",
+                explanation: "重複題目，表意目標。"
+            },
+            {
+                id: 81,
+                question: "下列何者屬於標準參照評量？",
+                options: ["對全校新生進行瑞文氏圖形推理測驗，以了解學生的智力程度", "依據定期評量的成績，班上表現較佳的前三名可上台接受頒獎", "為挑選國語文競賽選手，舉行全校性比賽，凡答對率 90% 以上即入選", "校慶運動會舉行大隊接力、趣味競賽，再根據成績加總頒發總錦標獎"],
+                answer: "C",
+                explanation: "標準參照 (Criterion-Referenced) 是跟「標準」比（如90分及格）。其他多為常模參照（跟別人比）。"
+            },
+            {
+                id: 82,
+                question: "（同第20題）依照泰勒(R. TYLER)針對課程發展所提出的目標模式，課程發展過程的首要步驟為何？",
+                options: ["分析學生所處的社會文化背景", "訂定課程預計達成的學習結果", "選擇課程中所需要使用的材料", "組織學生學習內容的先後順序"],
+                answer: "B",
+                explanation: "重複題目，訂定目標。"
+            },
+            {
+                id: 83,
+                question: "班親會時，有家長提出以下疑慮：「學生準備校慶展演活動，會占用上課時間、影響正常學習。」下列教師的回應，何者較適切？",
+                options: ["校慶展演活動是讓學生展現平時課程累積學習成果的好機會", "校慶展演活動是一年一度向家長、社區行銷的好機會，要用心準備", "校慶展演活動有長官來賓和社區人士一同參與，必須呈現最好的表現", "校慶展演活動是學校的年度正式課程，教師和學生都必須要共襄盛舉"],
+                answer: "A",
+                explanation: "將活動視為課程學習成果的展現 (A)，最能回應家長對於「學習」的疑慮，並符合課程即經驗的理念。"
+            }
+        ];
+
+        // -----------------------------------------------------------------------------
+        // Component
+        // -----------------------------------------------------------------------------
+        function App() {
+            const [gameState, setGameState] = useState('start'); // start, playing, result, review
+            const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [combo, setCombo] = useState(0);
+            const [maxCombo, setMaxCombo] = useState(0);
+            const [showExplanation, setShowExplanation] = useState(false);
+            const [selectedOption, setSelectedOption] = useState(null);
+            const [wrongQuestions, setWrongQuestions] = useState([]);
+            const [isReviewMode, setIsReviewMode] = useState(false);
+            
+            // Shuffle questions on start
+            const [gameQuestions, setGameQuestions] = useState([]);
+
+            const startGame = (review = false) => {
+                if (review) {
+                    setGameQuestions([...wrongQuestions]);
+                    setIsReviewMode(true);
+                } else {
+                    // Shuffle full array
+                    const shuffled = [...FULL_QUESTION_DATA].sort(() => Math.random() - 0.5);
+                    setGameQuestions(shuffled);
+                    setIsReviewMode(false);
+                    setWrongQuestions([]);
+                    setScore(0);
+                    setMaxCombo(0);
+                }
+                setCombo(0);
+                setCurrentQuestionIndex(0);
+                setGameState('playing');
+                setShowExplanation(false);
+                setSelectedOption(null);
+            };
+
+            const handleAnswer = (optionIndex) => {
+                if (showExplanation) return; // Prevent double click
+
+                const currentQ = gameQuestions[currentQuestionIndex];
+                const correctOptionIndex = currentQ.answer.charCodeAt(0) - 65; // 'A' -> 0, 'B' -> 1...
+                
+                setSelectedOption(optionIndex);
+                setShowExplanation(true);
+
+                if (optionIndex === correctOptionIndex) {
+                    // Correct
+                    const comboMultiplier = 1 + (combo * 0.1);
+                    setScore(prev => prev + Math.round(100 * comboMultiplier));
+                    setCombo(prev => {
+                        const newCombo = prev + 1;
+                        if (newCombo > maxCombo) setMaxCombo(newCombo);
+                        return newCombo;
+                    });
+                } else {
+                    // Wrong
+                    setCombo(0);
+                    if (!isReviewMode) {
+                        setWrongQuestions(prev => [...prev, currentQ]);
+                    }
+                }
+            };
+
+            const nextQuestion = () => {
+                setShowExplanation(false);
+                setSelectedOption(null);
+                if (currentQuestionIndex < gameQuestions.length - 1) {
+                    setCurrentQuestionIndex(prev => prev + 1);
+                } else {
+                    setGameState('result');
+                }
+            };
+
+            // Render Helpers
+            const currentQ = gameQuestions[currentQuestionIndex];
+            const progress = gameQuestions.length > 0 
+                ? ((currentQuestionIndex) / gameQuestions.length) * 100 
+                : 0;
+            
+            return (
+                <div className="min-h-screen bg-slate-900 text-slate-100 font-sans selection:bg-purple-500 selection:text-white">
+                    
+                    {/* HEADER */}
+                    <header className="fixed top-0 w-full bg-slate-900/90 backdrop-blur-md border-b border-slate-700 z-50">
+                        <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <Brain className="w-6 h-6 text-purple-400" />
+                                <span className="font-bold text-lg tracking-wider bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                                    CURRICULUM MASTER
+                                </span>
+                            </div>
+                            {gameState === 'playing' && (
+                                <div className="flex items-center gap-4 text-sm font-mono">
+                                    <div className="flex items-center text-yellow-400">
+                                        <Trophy className="w-4 h-4 mr-1" />
+                                        <span>{score}</span>
+                                    </div>
+                                    <div className={`flex items-center ${combo > 1 ? 'text-pink-400 animate-pulse' : 'text-slate-500'}`}>
+                                        <Zap className="w-4 h-4 mr-1" />
+                                        <span>x{combo}</span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                        {/* Progress Bar */}
+                        {gameState === 'playing' && (
+                            <div className="h-1 w-full bg-slate-800">
+                                <div 
+                                    className="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-300 ease-out"
+                                    style={{ width: `${progress}%` }}
+                                />
+                            </div>
+                        )}
+                    </header>
+
+                    {/* MAIN CONTENT */}
+                    <main className="pt-24 pb-12 px-4 max-w-3xl mx-auto min-h-screen flex flex-col justify-center">
+                        
+                        {/* START SCREEN */}
+                        {gameState === 'start' && (
+                            <div className="text-center space-y-8 fade-in">
+                                <div className="relative inline-block">
+                                    <div className="absolute inset-0 bg-purple-500 blur-3xl opacity-20 rounded-full"></div>
+                                    <BookOpen className="w-24 h-24 text-purple-400 mx-auto relative z-10" />
+                                </div>
+                                <div>
+                                    <h1 className="text-4xl md:text-5xl font-black text-white mb-4">
+                                        課程發展與設計<br />
+                                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">究極複習 RPG</span>
+                                    </h1>
+                                    <p className="text-slate-400 text-lg">
+                                        83 道期末考題等你挑戰。解鎖成就，成為課程大師。
+                                    </p>
+                                </div>
+                                
+                                <button 
+                                    onClick={() => startGame(false)}
+                                    className="group relative inline-flex items-center justify-center px-8 py-4 text-lg font-bold text-white transition-all duration-200 bg-purple-600 font-mono rounded-lg hover:bg-purple-500 hover:scale-105 hover:shadow-[0_0_20px_rgba(168,85,247,0.5)] active:scale-95"
+                                >
+                                    <span className="mr-2">START MISSION</span>
+                                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                                </button>
+
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-slate-500 mt-12">
+                                    <div className="p-4 rounded-lg bg-slate-800/50 border border-slate-700">
+                                        <Brain className="w-6 h-6 mx-auto mb-2 text-blue-400" />
+                                        完整收錄 83 題庫
+                                    </div>
+                                    <div className="p-4 rounded-lg bg-slate-800/50 border border-slate-700">
+                                        <Zap className="w-6 h-6 mx-auto mb-2 text-yellow-400" />
+                                        連擊積分系統
+                                    </div>
+                                    <div className="p-4 rounded-lg bg-slate-800/50 border border-slate-700">
+                                        <RefreshCw className="w-6 h-6 mx-auto mb-2 text-green-400" />
+                                        智慧錯題複習
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* GAME PLAYING */}
+                        {gameState === 'playing' && currentQ && (
+                            <div className="w-full space-y-6 slide-up">
+                                
+                                {/* Question Card */}
+                                <div className="bg-slate-800 rounded-2xl p-6 md:p-8 shadow-2xl border border-slate-700 relative overflow-hidden">
+                                    <div className="flex gap-2 mb-4 flex-wrap">
+                                        <span className="inline-block px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 text-xs font-bold tracking-wider border border-purple-500/20">
+                                            {isReviewMode ? 'REVIEW MODE' : `進度: ${currentQuestionIndex + 1}/${gameQuestions.length}`}
+                                        </span>
+                                        <span className="inline-block px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 text-xs font-bold tracking-wider border border-blue-500/20 flex items-center gap-1">
+                                            <Bookmark className="w-3 h-3" />
+                                            原始題號: {currentQ.id}
+                                        </span>
+                                    </div>
+                                    <h2 className="text-xl md:text-2xl font-bold leading-relaxed text-white">
+                                        {currentQ.question}
+                                    </h2>
+                                </div>
+
+                                {/* Options */}
+                                <div className="grid grid-cols-1 gap-3">
+                                    {currentQ.options.map((opt, idx) => {
+                                        const correctIdx = currentQ.answer.charCodeAt(0) - 65;
+                                        let btnClass = "p-4 text-left rounded-xl border-2 transition-all duration-200 font-medium text-lg flex items-center group relative overflow-hidden ";
+                                        
+                                        if (showExplanation) {
+                                            if (idx === correctIdx) {
+                                                btnClass += "bg-green-500/20 border-green-500 text-green-100 shadow-[0_0_15px_rgba(34,197,94,0.3)]";
+                                            } else if (idx === selectedOption) {
+                                                btnClass += "bg-red-500/20 border-red-500 text-red-100 opacity-50";
+                                            } else {
+                                                btnClass += "bg-slate-800 border-slate-700 text-slate-400 opacity-50";
+                                            }
+                                        } else {
+                                            btnClass += "bg-slate-800 border-slate-700 text-slate-300 hover:border-purple-500 hover:bg-slate-750 hover:shadow-lg active:scale-[0.98]";
+                                        }
+
+                                        return (
+                                            <button
+                                                key={idx}
+                                                onClick={() => handleAnswer(idx)}
+                                                disabled={showExplanation}
+                                                className={btnClass}
+                                            >
+                                                <span className="w-8 h-8 rounded-full border border-current flex items-center justify-center mr-4 text-sm opacity-70 group-hover:opacity-100 shrink-0">
+                                                    {String.fromCharCode(65 + idx)}
+                                                </span>
+                                                {opt}
+                                                {showExplanation && idx === correctIdx && (
+                                                    <CheckCircle className="absolute right-4 w-6 h-6 text-green-400" />
+                                                )}
+                                                {showExplanation && idx === selectedOption && idx !== correctIdx && (
+                                                    <XCircle className="absolute right-4 w-6 h-6 text-red-400" />
+                                                )}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                {/* Explanation / Next Button */}
+                                {showExplanation && (
+                                    <div className="fade-in">
+                                        <div className="bg-slate-800/80 border border-slate-700 rounded-xl p-6 mb-6 backdrop-blur-sm">
+                                            <div className="flex items-start gap-3">
+                                                <AlertCircle className="w-6 h-6 text-blue-400 shrink-0 mt-1" />
+                                                <div>
+                                                    <h3 className="font-bold text-blue-100 mb-1">解析 / 重點提示</h3>
+                                                    <p className="text-slate-300 text-sm leading-relaxed">
+                                                        {currentQ.explanation}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <button
+                                            onClick={nextQuestion}
+                                            className="w-full py-4 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl font-bold text-white shadow-lg hover:shadow-purple-500/25 transition-all hover:-translate-y-1 active:translate-y-0"
+                                        >
+                                            {currentQuestionIndex < gameQuestions.length - 1 ? 'NEXT QUESTION' : 'FINISH RESULT'}
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* RESULT SCREEN */}
+                        {gameState === 'result' && (
+                            <div className="text-center space-y-8 fade-in">
+                                <div className="bg-slate-800 rounded-3xl p-8 border border-slate-700 shadow-2xl relative overflow-hidden">
+                                    <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-purple-500 to-pink-500"></div>
+                                    
+                                    <h2 className="text-3xl font-bold text-white mb-8">MISSION COMPLETED</h2>
+                                    
+                                    <div className="grid grid-cols-2 gap-8 mb-8">
+                                        <div className="space-y-2">
+                                            <p className="text-slate-400 text-sm uppercase tracking-wider">Total Score</p>
+                                            <p className="text-4xl font-black text-yellow-400 font-mono">{score}</p>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <p className="text-slate-400 text-sm uppercase tracking-wider">Max Combo</p>
+                                            <p className="text-4xl font-black text-pink-400 font-mono">{maxCombo}</p>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <p className="text-slate-400 text-sm uppercase tracking-wider">Accuracy</p>
+                                            <p className="text-4xl font-black text-blue-400 font-mono">
+                                                {Math.round(((gameQuestions.length - (isReviewMode ? 0 : wrongQuestions.length)) / gameQuestions.length) * 100)}%
+                                            </p>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <p className="text-slate-400 text-sm uppercase tracking-wider">Review Items</p>
+                                            <p className="text-4xl font-black text-red-400 font-mono">{wrongQuestions.length}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-4">
+                                        {wrongQuestions.length > 0 ? (
+                                            <button
+                                                onClick={() => startGame(true)}
+                                                className="w-full py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2"
+                                            >
+                                                <RefreshCw className="w-5 h-5" />
+                                                複習 {wrongQuestions.length} 題錯題
+                                            </button>
+                                        ) : (
+                                            <div className="p-4 bg-green-500/20 text-green-400 rounded-xl font-bold">
+                                                完美通關！太神啦！
+                                            </div>
+                                        )}
+                                        
+                                        <button
+                                            onClick={() => startGame(false)}
+                                            className="w-full py-3 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl font-bold transition-all"
+                                        >
+                                            重新挑戰全部題目
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                    </main>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
